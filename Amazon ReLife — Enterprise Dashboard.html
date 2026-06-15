@@ -1,0 +1,1585 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Amazon ReLife — Enterprise Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            amzBg: '#F8F9FA',
+            amzNavy: '#232F3E',
+            amzNavy2: '#37475A',
+            amzOrange: '#FF9900',
+            amzOrangeH: '#FA8900',
+            amzBorder: '#D5D9D9',
+            amzGreen: '#1A6E3C',
+            amzRed: '#B12704',
+            amzAlertBg: '#FFF3CD',
+          },
+          fontFamily: {
+            arial: ['Arial', 'Helvetica', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
+          },
+          boxShadow: {
+            card: '0 1px 2px rgba(15,17,17,0.15)',
+            cardHv: '0 4px 12px rgba(15,17,17,0.18)',
+            btn: '0 2px 5px rgba(213,217,217,0.5)',
+          },
+          borderRadius: { amz: '8px' }
+        }
+      }
+    }
+  </script>
+  <style>
+    html,
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    body {
+      background-color: #F8F9FA;
+      color: #0F1111;
+    }
+
+    /* Custom select arrow */
+    select.amz-select {
+      appearance: none;
+      background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%23232F3E' d='M6 8L0 0h12z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      background-size: 10px 6px;
+    }
+
+    .amz-btn-primary {
+      background: linear-gradient(to bottom, #FFB347, #FF9900);
+      border: 1px solid #a88734;
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.4) inset, 0 2px 5px rgba(213, 217, 217, 0.5);
+    }
+
+    .amz-btn-primary:hover {
+      background: linear-gradient(to bottom, #FFA82B, #FA8900);
+    }
+
+    .amz-btn-secondary {
+      background: linear-gradient(to bottom, #F7F8FA, #E7E9EC);
+      border: 1px solid #ADB1B8 #A2A6AC #8D9096;
+    }
+
+    .amz-btn-secondary:hover {
+      background: linear-gradient(to bottom, #E7E9EC, #D9DCE0);
+    }
+  </style>
+</head>
+
+<body class="font-arial text-[13px] text-[#0F1111]">
+
+  <!-- ============================================================= -->
+  <!-- 1. TOP NAVIGATION BAR                                          -->
+  <!-- ============================================================= -->
+  <header class="bg-amzNavy text-white">
+    <div class="max-w-[1500px] mx-auto px-4 sm:px-6 h-[60px] flex items-center justify-between gap-4">
+      <!-- Logo -->
+      <div
+        class="flex items-center gap-2 cursor-pointer rounded border border-transparent hover:border-white/70 px-2 py-1 -ml-2"
+        onclick="switchTab('returnshield')">
+        <span class="text-2xl leading-none">♻️</span>
+        <div class="flex items-baseline gap-1">
+          <span class="text-[20px] font-bold tracking-tight">Amazon</span>
+          <span class="text-[20px] font-bold text-amzOrange tracking-tight">ReLife</span>
+          <span class="text-[10px] text-gray-300 ml-1 mt-1">.com</span>
+        </div>
+      </div>
+
+      <!-- Center search (Amazon-ish, subtle) -->
+      <div class="hidden md:flex flex-1 max-w-2xl">
+        <select
+          class="amz-select bg-[#F3F3F3] text-[#0F1111] text-xs rounded-l-amz px-3 pr-7 h-10 border border-r-0 border-amzBorder focus:outline-none">
+          <option>All</option>
+          <option>ReturnShield</option>
+          <option>TrustStamp</option>
+          <option>GreenPulse</option>
+        </select>
+        <input type="text" placeholder="Search circular products, passports, or AI insights"
+          class="flex-1 h-10 px-3 text-sm text-[#0F1111] focus:outline-none border-y border-amzBorder" />
+        <button class="h-10 w-12 flex items-center justify-center rounded-r-amz amz-btn-primary">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-amzNavy" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2.5">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M21 21l-4.3-4.3" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Right cluster -->
+      <div class="flex items-center gap-3">
+        <!-- GreenPulse Wallet Badge -->
+        <div id="wallet-badge"
+          class="hidden sm:flex items-center gap-2 bg-emerald-900/40 border border-emerald-500/40 text-emerald-200 rounded-full pl-3 pr-4 py-1.5 cursor-pointer hover:bg-emerald-900/60 transition"
+          onclick="switchTab('greenpulse')">
+          <span class="text-base leading-none">🌿</span>
+          <div class="leading-tight">
+            <div class="text-[10px] uppercase tracking-wider text-emerald-300/80">GreenPulse Wallet</div>
+            <div class="text-[13px] font-semibold text-white"><span id="wallet-credits">0</span> <span
+                class="text-emerald-300 font-normal">Credits</span></div>
+          </div>
+        </div>
+
+        <!-- Notifications -->
+        <button class="relative p-2 rounded border border-transparent hover:border-white/70">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2">
+            <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
+            <path d="M13.7 21a2 2 0 0 1-3.4 0" />
+          </svg>
+          <span
+            class="absolute top-1 right-1 bg-amzOrange text-amzNavy text-[10px] font-bold rounded-full h-4 w-4 flex items-center justify-center">3</span>
+        </button>
+
+        <!-- User profile dropdown -->
+        <div class="relative" id="user-switcher-container">
+          <div
+            class="flex items-center gap-2 cursor-pointer rounded border border-transparent hover:border-white/70 px-2 py-1.5"
+            onclick="toggleUserDropdown()">
+            <div id="user-avatar"
+              class="h-8 w-8 rounded-full bg-gradient-to-br from-amzOrange to-amber-600 flex items-center justify-center text-amzNavy font-bold text-sm">
+              RS</div>
+            <div class="leading-tight hidden sm:block">
+              <div class="text-[10px] text-gray-300">Hello,</div>
+              <div class="text-[13px] font-semibold flex items-center gap-1">
+                <span id="user-name">Rahul Sharma</span>
+                <span class="text-[10px] font-normal text-gray-300" id="user-id-label">(CUST001)</span>
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3 mt-0.5" viewBox="0 0 24 24" fill="none"
+                  stroke="currentColor" stroke-width="2.5">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </div>
+            </div>
+          </div>
+          <!-- Dropdown -->
+          <div id="user-dropdown"
+            class="absolute right-0 top-full mt-1 w-64 bg-white border border-amzBorder rounded-amz shadow-lg z-50 hidden text-[#0F1111]">
+            <div class="p-3 border-b border-amzBorder">
+              <div class="text-[11px] text-gray-500 uppercase tracking-wider mb-2">Switch Customer</div>
+              <button onclick="setCustomer('CUST001','Rahul Sharma')"
+                class="w-full text-left px-3 py-2 text-[13px] hover:bg-gray-100 rounded flex justify-between items-center">
+                <span>Rahul Sharma</span><span class="text-[11px] text-gray-400">CUST001</span>
+              </button>
+              <button onclick="setCustomer('CUST002','Priya Mehta')"
+                class="w-full text-left px-3 py-2 text-[13px] hover:bg-gray-100 rounded flex justify-between items-center">
+                <span>Priya Mehta</span><span class="text-[11px] text-gray-400">CUST002</span>
+              </button>
+              <div class="mt-2 flex gap-2">
+                <input id="custom-cust-id" type="text" placeholder="Custom ID e.g. CUST003"
+                  class="flex-1 text-[12px] border border-amzBorder rounded px-2 py-1.5 focus:outline-none focus:border-amzOrange" />
+                <button onclick="setCustomer(document.getElementById('custom-cust-id').value, 'Custom User')"
+                  class="amz-btn-primary text-[11px] px-3 py-1.5 rounded font-semibold text-amzNavy">Go</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sub-nav strip / Tab bar -->
+    <nav class="bg-amzNavy2 text-white text-[13px]">
+      <div class="max-w-[1500px] mx-auto px-4 sm:px-6 h-9 flex items-center gap-1 overflow-x-auto" id="tab-bar">
+        <a class="tab-btn font-semibold border border-transparent hover:border-white/70 px-3 py-0.5 rounded cursor-pointer whitespace-nowrap"
+          data-tab="returnshield" onclick="switchTab('returnshield')">🛡️ ReturnShield</a>
+        <a class="tab-btn border border-transparent hover:border-white/70 px-3 py-0.5 rounded cursor-pointer whitespace-nowrap"
+          data-tab="truststamp" onclick="switchTab('truststamp')">📱 TrustStamp</a>
+        <a class="tab-btn border border-transparent hover:border-white/70 px-3 py-0.5 rounded cursor-pointer whitespace-nowrap"
+          data-tab="bypassnet" onclick="switchTab('bypassnet')">🚀 BypassNet</a>
+        <a class="tab-btn border border-transparent hover:border-white/70 px-3 py-0.5 rounded cursor-pointer whitespace-nowrap"
+          data-tab="liferouter" onclick="switchTab('liferouter')">🔀 LifeRouter</a>
+        <a class="tab-btn border border-transparent hover:border-white/70 px-3 py-0.5 rounded cursor-pointer whitespace-nowrap"
+          data-tab="refind" onclick="switchTab('refind')">🏪 ReFind</a>
+        <a class="tab-btn border border-transparent hover:border-white/70 px-3 py-0.5 rounded cursor-pointer whitespace-nowrap"
+          data-tab="greenpulse" onclick="switchTab('greenpulse')">📊 GreenPulse</a>
+        <a class="ml-auto text-amzOrange hover:underline cursor-pointer hidden md:block">View Sustainability Report
+          →</a>
+      </div>
+    </nav>
+  </header>
+
+  <!-- ============================================================= -->
+  <!-- MAIN CONTAINER                                                 -->
+  <!-- ============================================================= -->
+  <main class="max-w-[1500px] mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- Breadcrumb / page title -->
+    <div class="flex items-end justify-between flex-wrap gap-3">
+      <div>
+        <div class="text-xs text-gray-500" id="breadcrumb">Home › ReturnShield › Smart Cart</div>
+        <h1 class="text-[22px] font-bold text-amzNavy mt-0.5" id="page-title">Your Circular Shopping Session</h1>
+      </div>
+      <div class="text-xs text-gray-600">Session ID: <span class="font-mono">SX-2026-06-14-019</span></div>
+    </div>
+
+    <!-- ============================================================= -->
+    <!-- TAB 1: ReturnShield — Smart Cart & Prevention                 -->
+    <!-- ============================================================= -->
+    <div id="tab-returnshield" class="tab-content">
+
+      <!-- AI Intervention Banner (hidden by default, shown on conflict) -->
+      <section id="conflict-banner"
+        class="bg-amzAlertBg border-l-4 border-amzOrange rounded-amz shadow-card mb-6 hidden">
+        <div class="p-4 sm:p-5 flex flex-col md:flex-row gap-4">
+          <div class="flex-shrink-0">
+            <div class="h-12 w-12 rounded-full bg-amzOrange/20 flex items-center justify-center text-2xl">🤖</div>
+          </div>
+          <div class="flex-1 min-w-0" id="conflict-content">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+      </section>
+
+      <!-- Camera Preview (hidden by default) -->
+      <section id="camera-preview-section" class="hidden mb-6">
+        <div class="bg-white border border-amzBorder rounded-amz shadow-card p-5">
+          <h3 class="text-[16px] font-bold text-amzNavy mb-3">📸 AI Fit Scan — Live Camera</h3>
+          <div class="flex flex-col items-center gap-3">
+            <video id="fit-cam-video" autoplay playsinline
+              class="w-full max-w-md rounded-amz border border-amzBorder bg-black"></video>
+            <div id="fit-cam-result" class="hidden w-full max-w-md"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Product Grid -->
+      <section>
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-[18px] font-bold text-amzNavy">ReturnShield Smart Cart <span
+              class="text-xs font-normal text-gray-500 ml-2">AI-protected items</span></h2>
+          <div class="flex items-center gap-3">
+            <span class="text-[13px] font-semibold text-amzNavy">Cart Total: <span id="cart-total"
+                class="text-amzOrange">₹0</span> (<span id="cart-count">0</span> items)</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="product-grid">
+          <!-- Dynamically populated by JS -->
+        </div>
+      </section>
+
+      <!-- Cart Actions -->
+      <section class="mt-4 flex flex-wrap gap-3">
+        <button id="btn-checkout" onclick="proceedToCheckout()"
+          class="amz-btn-primary text-amzNavy font-semibold text-[13px] px-6 py-2.5 rounded-amz">
+          🛒 Proceed to Checkout
+        </button>
+        <button onclick="resetDemo()"
+          class="amz-btn-secondary text-[#0F1111] font-medium text-[13px] px-4 py-2.5 rounded-amz">
+          🔄 Reset Demo
+        </button>
+      </section>
+
+      <!-- Checkout result -->
+      <div id="checkout-result" class="mt-4 hidden"></div>
+    </div>
+
+    <!-- ============================================================= -->
+    <!-- TAB 2: TrustStamp — AI Inspection & Digital Passport           -->
+    <!-- ============================================================= -->
+    <div id="tab-truststamp" class="tab-content hidden">
+      <section>
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-[18px] font-bold text-amzNavy">TrustStamp — AI Inspection & Digital Passport</h2>
+          <a class="text-[12px] text-[#007185] hover:text-amzOrange hover:underline cursor-pointer">View blockchain
+            ledger ›</a>
+        </div>
+
+        <!-- Input form -->
+        <div class="bg-white border border-amzBorder rounded-amz shadow-card p-5 mb-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+            <div>
+              <label class="text-[11px] text-gray-600 uppercase tracking-wider">Product Name</label>
+              <input id="ts-product-name" type="text" placeholder="e.g. Nike Air Max 270"
+                class="mt-1 w-full text-[13px] bg-white border border-amzBorder rounded-amz px-3 py-2 focus:outline-none focus:border-amzOrange focus:ring-1 focus:ring-amzOrange" />
+            </div>
+            <div>
+              <label class="text-[11px] text-gray-600 uppercase tracking-wider">Order ID</label>
+              <input id="ts-order-id" type="text" placeholder="e.g. ORD-2026-001"
+                class="mt-1 w-full text-[13px] bg-white border border-amzBorder rounded-amz px-3 py-2 focus:outline-none focus:border-amzOrange focus:ring-1 focus:ring-amzOrange" />
+            </div>
+          </div>
+
+          <!-- Webcam section -->
+          <div class="border border-amzBorder rounded-amz p-4 bg-gray-50 mb-4">
+            <h3 class="text-[14px] font-semibold text-amzNavy mb-3">📷 Product Photo</h3>
+            <div class="flex flex-col md:flex-row gap-4">
+              <div class="flex-1">
+                <video id="ts-cam-video" autoplay playsinline
+                  class="w-full rounded-amz border border-amzBorder bg-black hidden" style="max-height:280px"></video>
+                <canvas id="ts-cam-canvas" class="hidden"></canvas>
+                <img id="ts-cam-snapshot" class="w-full rounded-amz border border-amzBorder hidden"
+                  style="max-height:280px" />
+                <div id="ts-cam-placeholder"
+                  class="w-full h-48 rounded-amz border border-dashed border-amzBorder bg-white flex items-center justify-center text-gray-400 text-[13px]">
+                  Camera preview will appear here
+                </div>
+                <div class="flex gap-2 mt-3">
+                  <button onclick="startTSCamera()"
+                    class="amz-btn-secondary text-[12px] font-medium px-4 py-2 rounded-amz">📷 Start Camera</button>
+                  <button id="ts-capture-btn" onclick="captureTSPhoto()"
+                    class="amz-btn-primary text-amzNavy font-semibold text-[12px] px-4 py-2 rounded-amz hidden">📸
+                    Capture Photo</button>
+                </div>
+              </div>
+              <div class="flex-1 flex flex-col justify-center">
+                <div class="text-[12px] text-gray-500 mb-2">Or upload a photo:</div>
+                <input id="ts-file-upload" type="file" accept="image/*" class="text-[12px] text-gray-600" />
+                <div class="mt-4 text-[11px] text-gray-400">Supported: JPG, PNG, WEBP</div>
+              </div>
+            </div>
+          </div>
+
+          <button onclick="runInspection()"
+            class="amz-btn-primary text-amzNavy font-semibold text-[13px] px-6 py-2.5 rounded-amz">
+            🔬 Run AI Inspection
+          </button>
+          <span id="ts-loading" class="ml-3 text-[12px] text-gray-500 hidden">⏳ Inspecting product with AI...</span>
+        </div>
+
+        <!-- Passport result -->
+        <div id="ts-passport-result" class="hidden"></div>
+      </section>
+    </div>
+
+    <!-- ============================================================= -->
+    <!-- TAB 3: BypassNet — Warehouse Bypass Routing                   -->
+    <!-- ============================================================= -->
+    <div id="tab-bypassnet" class="tab-content hidden">
+      <section>
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-[18px] font-bold text-amzNavy">BypassNet — Warehouse Bypass Routing</h2>
+        </div>
+
+        <div class="bg-white border border-amzBorder rounded-amz shadow-card p-5 mb-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+            <div>
+              <label class="text-[11px] text-gray-600 uppercase tracking-wider">Passport ID</label>
+              <input id="bn-passport-id" type="text" placeholder="e.g. RP-A8F9B2"
+                class="mt-1 w-full text-[13px] bg-white border border-amzBorder rounded-amz px-3 py-2 focus:outline-none focus:border-amzOrange focus:ring-1 focus:ring-amzOrange font-mono" />
+            </div>
+            <div>
+              <label class="text-[11px] text-gray-600 uppercase tracking-wider">SKU Category</label>
+              <select id="bn-category"
+                class="amz-select mt-1 w-full text-[13px] bg-white border border-amzBorder rounded-amz px-3 py-2 focus:outline-none focus:border-amzOrange focus:ring-1 focus:ring-amzOrange">
+                <option value="footwear">Footwear</option>
+                <option value="clothing">Clothing</option>
+                <option value="electronics">Electronics</option>
+                <option value="accessories">Accessories</option>
+              </select>
+            </div>
+          </div>
+          <button onclick="checkBypass()"
+            class="amz-btn-primary text-amzNavy font-semibold text-[13px] px-6 py-2.5 rounded-amz">
+            🚀 Check Bypass Route
+          </button>
+          <span id="bn-loading" class="ml-3 text-[12px] text-gray-500 hidden">⏳ Checking bypass routes...</span>
+        </div>
+
+        <div id="bn-result" class="hidden"></div>
+      </section>
+    </div>
+
+    <!-- ============================================================= -->
+    <!-- TAB 4: LifeRouter — Disposition Engine                        -->
+    <!-- ============================================================= -->
+    <div id="tab-liferouter" class="tab-content hidden">
+      <section>
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-[18px] font-bold text-amzNavy">LifeRouter — Disposition Engine</h2>
+        </div>
+
+        <!-- Grade Reference Grid -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+          <div class="bg-white border-l-4 border-[#1A6E3C] rounded-amz shadow-card p-3">
+            <div class="text-[20px] font-bold text-[#1A6E3C]">Grade A</div>
+            <div class="text-[12px] text-gray-600 mt-1">→ RESELL</div>
+            <div class="text-[11px] text-gray-500">ReLife Certified Marketplace</div>
+          </div>
+          <div class="bg-white border-l-4 border-[#1558A8] rounded-amz shadow-card p-3">
+            <div class="text-[20px] font-bold text-[#1558A8]">Grade B</div>
+            <div class="text-[12px] text-gray-600 mt-1">→ REFURBISH</div>
+            <div class="text-[11px] text-gray-500">Amazon Renewed Partner</div>
+          </div>
+          <div class="bg-white border-l-4 border-[#8B6914] rounded-amz shadow-card p-3">
+            <div class="text-[20px] font-bold text-[#8B6914]">Grade C</div>
+            <div class="text-[12px] text-gray-600 mt-1">→ DONATE</div>
+            <div class="text-[11px] text-gray-500">NGO Charity Network</div>
+          </div>
+          <div class="bg-white border-l-4 border-[#B5451B] rounded-amz shadow-card p-3">
+            <div class="text-[20px] font-bold text-[#B5451B]">Grade D</div>
+            <div class="text-[12px] text-gray-600 mt-1">→ RECYCLE</div>
+            <div class="text-[11px] text-gray-500">Parts Recovery</div>
+          </div>
+        </div>
+
+        <div class="bg-white border border-amzBorder rounded-amz shadow-card p-5 mb-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+            <div>
+              <label class="text-[11px] text-gray-600 uppercase tracking-wider">Passport ID</label>
+              <input id="lr-passport-id" type="text" placeholder="e.g. RP-A8F9B2"
+                class="mt-1 w-full text-[13px] bg-white border border-amzBorder rounded-amz px-3 py-2 focus:outline-none focus:border-amzOrange focus:ring-1 focus:ring-amzOrange font-mono" />
+            </div>
+            <div>
+              <label class="text-[11px] text-gray-600 uppercase tracking-wider">Seller Customer ID</label>
+              <input id="lr-customer-id" type="text" readonly
+                class="mt-1 w-full text-[13px] bg-gray-50 border border-amzBorder rounded-amz px-3 py-2 text-gray-600 font-mono" />
+            </div>
+          </div>
+          <button onclick="routeItem()"
+            class="amz-btn-primary text-amzNavy font-semibold text-[13px] px-6 py-2.5 rounded-amz">
+            🔀 Route Item
+          </button>
+          <span id="lr-loading" class="ml-3 text-[12px] text-gray-500 hidden">⏳ Routing item...</span>
+        </div>
+
+        <div id="lr-result" class="hidden"></div>
+      </section>
+    </div>
+
+    <!-- ============================================================= -->
+    <!-- TAB 5: ReFind — Certified Marketplace                         -->
+    <!-- ============================================================= -->
+    <div id="tab-refind" class="tab-content hidden">
+      <section>
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-[18px] font-bold text-amzNavy">ReFind — Certified Marketplace</h2>
+          <button onclick="loadListings()" class="amz-btn-secondary text-[12px] font-medium px-4 py-1.5 rounded-amz">🔄
+            Refresh Listings</button>
+        </div>
+
+        <div id="rf-loading-block" class="hidden text-center py-8 text-gray-500">⏳ Loading marketplace listings...</div>
+        <div id="rf-listings" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        <div id="rf-empty"
+          class="hidden bg-white border border-amzBorder rounded-amz shadow-card p-8 text-center text-gray-500">
+          No certified listings available yet. Inspect and route items first.
+        </div>
+      </section>
+    </div>
+
+    <!-- ============================================================= -->
+    <!-- TAB 6: GreenPulse — Executive Dashboard                       -->
+    <!-- ============================================================= -->
+    <div id="tab-greenpulse" class="tab-content hidden">
+      <section>
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-[18px] font-bold text-amzNavy">GreenPulse — Executive Dashboard</h2>
+          <button onclick="loadAnalytics()" class="amz-btn-secondary text-[12px] font-medium px-4 py-1.5 rounded-amz">🔄
+            Refresh Dashboard</button>
+        </div>
+
+        <div id="gp-loading" class="hidden text-center py-8 text-gray-500">⏳ Loading analytics...</div>
+
+        <!-- Large Metric Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4" id="gp-main-metrics"></div>
+
+        <!-- Small Metric Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6" id="gp-sub-metrics"></div>
+
+        <!-- Customer Credits Table -->
+        <div class="bg-white border border-amzBorder rounded-amz shadow-card overflow-hidden mb-6">
+          <div class="px-5 py-3 border-b border-amzBorder bg-gradient-to-r from-white to-gray-50">
+            <h3 class="text-[14px] font-bold text-amzNavy">Customer Green Credits</h3>
+          </div>
+          <div class="p-5" id="gp-customers-table">
+            <div class="text-[12px] text-gray-400">Loading...</div>
+          </div>
+        </div>
+
+        <!-- Recent Passports Feed -->
+        <div class="bg-white border border-amzBorder rounded-amz shadow-card overflow-hidden">
+          <div class="px-5 py-3 border-b border-amzBorder bg-gradient-to-r from-white to-gray-50">
+            <h3 class="text-[14px] font-bold text-amzNavy">Recent Passports</h3>
+          </div>
+          <div class="p-5" id="gp-recent-passports">
+            <div class="text-[12px] text-gray-400">Loading...</div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Footer note -->
+    <footer class="text-center text-[11px] text-gray-500 py-6">
+      © 2026 Amazon ReLife · A circular economy initiative powered by ReturnShield™, TrustStamp™ & GreenPulse™
+    </footer>
+  </main>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[9999] flex flex-col gap-2" style="pointer-events:none;">
+  </div>
+
+  <!-- Confetti Container -->
+  <div id="confetti-container" class="fixed inset-0 z-[9998] pointer-events-none overflow-hidden hidden"></div>
+
+  <!-- ============================================================= -->
+  <!-- JAVASCRIPT — All Dashboard Logic                               -->
+  <!-- ============================================================= -->
+  <script>
+      (function () {
+        'use strict';
+
+        // ============================================================
+        // GLOBAL STATE
+        // ============================================================
+        const API = 'https://t6jdj23gih.execute-api.us-east-1.amazonaws.com/Prod';
+
+        const USERS = {
+          CUST001: { name: 'Rahul Sharma', initials: 'RS' },
+          CUST002: { name: 'Priya Mehta', initials: 'PM' },
+        };
+
+        let activeCustomer = { id: 'CUST001', name: 'Rahul Sharma', initials: 'RS' };
+        let cart = [];
+        let lastPassportId = '';
+        let tsStream = null;
+        let tsCapturedBlob = null;
+        let fitStream = null;
+
+        // Product catalog
+        const CATALOG = [
+          { id: 'nike-air-max', name: 'Nike Air Max', fullName: 'Nike Air Max 270 — Men\'s Running Shoe, Triple Black', price: 8499, sizes: ['7', '8', '9', '10', '11'], category: 'footwear', image: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=400&auto=format&fit=crop', emoji: '👟', badge: '-18%', badgeClass: 'bg-amzRed text-white', tag: 'ReturnShield', tagClass: 'bg-amzGreen text-white', rating: '★★★★☆', reviews: '12,438', gradientFrom: 'from-gray-50', gradientTo: 'to-gray-200' },
+          { id: 'levis-jacket', name: 'Levis Denim Jacket', fullName: 'Levi\'s Trucker Jacket — Classic Denim, Sherpa Lined', price: 4299, sizes: ['S', 'M', 'L', 'XL'], category: 'clothing', image: 'https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=400&auto=format&fit=crop', emoji: '🧥', badge: null, badgeClass: '', tag: 'Eco Choice', tagClass: 'bg-amzGreen text-white', rating: '★★★★★', reviews: '8,901', gradientFrom: 'from-blue-50', gradientTo: 'to-indigo-100' },
+          { id: 'macbook-m3', name: 'MacBook Air M3', fullName: 'Apple MacBook Air M3 — 15", 16GB RAM, 512GB SSD', price: 72000, sizes: ['256GB', '512GB'], category: 'electronics', image: 'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=400&auto=format&fit=crop', emoji: '💻', badge: 'New Release', badgeClass: 'bg-amzNavy text-white', tag: 'TrustStamp', tagClass: 'bg-amzGreen text-white', rating: '★★★★★', reviews: '2,107', gradientFrom: 'from-zinc-100', gradientTo: 'to-zinc-300' },
+          { id: 'sony-xm5', name: 'Sony WH-1000XM5', fullName: 'Sony WH-1000XM5 — Wireless Noise Cancelling Headphones', price: 29999, sizes: ['One Size'], category: 'electronics', image: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=400&auto=format&fit=crop', emoji: '🎧', badge: 'Best Seller', badgeClass: 'bg-amzOrange text-amzNavy', tag: null, tagClass: '', rating: '★★★★★', reviews: '34,562', gradientFrom: 'from-slate-100', gradientTo: 'to-slate-300' },
+        ];
+
+        // Telemetry conflict data (only applies to CUST001)
+        const TELEMETRY = {
+          'nike-air-max': { conflictSize: '8', reason: 'Too Tight', recommended: '9' },
+          'levis-jacket': { conflictSize: 'M', reason: 'Too Tight', recommended: 'L' },
+        };
+
+        const BREADCRUMBS = {
+          returnshield: 'Home › ReturnShield › Smart Cart',
+          truststamp: 'Home › TrustStamp › AI Inspection',
+          bypassnet: 'Home › BypassNet › Warehouse Bypass',
+          liferouter: 'Home › LifeRouter › Disposition Engine',
+          refind: 'Home › ReFind › Certified Marketplace',
+          greenpulse: 'Home › GreenPulse › Executive Dashboard',
+        };
+
+        const TITLES = {
+          returnshield: 'Your Circular Shopping Session',
+          truststamp: 'AI Product Inspection',
+          bypassnet: 'Warehouse Bypass Check',
+          liferouter: 'Intelligent Disposition Routing',
+          refind: 'Certified Pre-Owned Marketplace',
+          greenpulse: 'Executive Sustainability Dashboard',
+        };
+
+        // ============================================================
+        // TOAST NOTIFICATIONS
+        // ============================================================
+        window.showToast = function (msg, type = 'error') {
+          const colors = {
+            error: 'bg-[#B12704] text-white',
+            success: 'bg-[#1A6E3C] text-white',
+            info: 'bg-[#232F3E] text-white',
+            warning: 'bg-[#FFF3CD] text-[#4A3A0A] border border-amber-300',
+          };
+          const container = document.getElementById('toast-container');
+          const toast = document.createElement('div');
+          toast.className = `${colors[type] || colors.error} px-4 py-3 rounded-amz shadow-lg text-[13px] max-w-sm animate-slide-in`;
+          toast.style.pointerEvents = 'auto';
+          toast.innerHTML = `<div class="flex items-start gap-2"><span class="flex-1">${msg}</span><button onclick="this.parentElement.parentElement.remove()" class="ml-2 opacity-70 hover:opacity-100 font-bold">×</button></div>`;
+          container.appendChild(toast);
+          setTimeout(() => { if (toast.parentElement) toast.remove(); }, 4000);
+        };
+
+        // ============================================================
+        // API HELPERS
+        // ============================================================
+        async function apiPost(url, formData) {
+          try {
+            const resp = await fetch(API + url, { method: 'POST', body: formData });
+            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            return await resp.json();
+          } catch (e) {
+            showToast(`API Error: ${e.message}`, 'error');
+            throw e;
+          }
+        }
+
+        async function apiGet(url) {
+          try {
+            const resp = await fetch(API + url);
+            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            return await resp.json();
+          } catch (e) {
+            showToast(`API Error: ${e.message}`, 'error');
+            throw e;
+          }
+        }
+
+        // ============================================================
+        // TAB SWITCHING
+        // ============================================================
+        let currentTab = 'returnshield';
+
+        window.switchTab = function (tab) {
+          currentTab = tab;
+          document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+          document.getElementById('tab-' + tab).classList.remove('hidden');
+
+          // Highlight active tab
+          document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.style.backgroundColor = '';
+            btn.style.color = '';
+            btn.classList.remove('font-semibold');
+          });
+          const activeBtn = document.querySelector(`.tab-btn[data-tab="${tab}"]`);
+          if (activeBtn) {
+            activeBtn.style.backgroundColor = '#FF9900';
+            activeBtn.style.color = '#232F3E';
+            activeBtn.classList.add('font-semibold');
+          }
+
+          // Update breadcrumb & title
+          document.getElementById('breadcrumb').textContent = BREADCRUMBS[tab] || '';
+          document.getElementById('page-title').textContent = TITLES[tab] || '';
+
+          // Auto-fill passport ID where needed
+          if (lastPassportId) {
+            const bnInput = document.getElementById('bn-passport-id');
+            const lrInput = document.getElementById('lr-passport-id');
+            if (bnInput && !bnInput.value) bnInput.value = lastPassportId;
+            if (lrInput && !lrInput.value) lrInput.value = lastPassportId;
+          }
+
+          // Update LifeRouter customer ID
+          const lrCust = document.getElementById('lr-customer-id');
+          if (lrCust) lrCust.value = activeCustomer.id;
+
+          // Load data for specific tabs
+          if (tab === 'refind') loadListings();
+          if (tab === 'greenpulse') loadAnalytics();
+        };
+
+        // ============================================================
+        // USER SWITCHER
+        // ============================================================
+        window.toggleUserDropdown = function () {
+          const dd = document.getElementById('user-dropdown');
+          dd.classList.toggle('hidden');
+        };
+
+        // Close dropdown on outside click
+        document.addEventListener('click', (e) => {
+          const container = document.getElementById('user-switcher-container');
+          const dd = document.getElementById('user-dropdown');
+          if (container && !container.contains(e.target) && dd) {
+            dd.classList.add('hidden');
+          }
+        });
+
+        window.setCustomer = function (id, name) {
+          if (!id || !id.trim()) { showToast('Please enter a customer ID', 'warning'); return; }
+          id = id.trim();
+          const user = USERS[id];
+          activeCustomer = {
+            id: id,
+            name: user ? user.name : name || id,
+            initials: user ? user.initials : id.slice(0, 2).toUpperCase(),
+          };
+
+          document.getElementById('user-avatar').textContent = activeCustomer.initials;
+          document.getElementById('user-name').textContent = activeCustomer.name;
+          document.getElementById('user-id-label').textContent = `(${activeCustomer.id})`;
+          document.getElementById('user-dropdown').classList.add('hidden');
+
+          // Update LifeRouter customer ID field
+          const lrCust = document.getElementById('lr-customer-id');
+          if (lrCust) lrCust.value = activeCustomer.id;
+
+          fetchWallet();
+          showToast(`Switched to ${activeCustomer.name} (${activeCustomer.id})`, 'info');
+        };
+
+        function fetchWallet() {
+          apiGet(`/customer/${activeCustomer.id}/credits`)
+            .then(data => {
+              const credits = data.green_credits || 0;
+              document.getElementById('wallet-credits').textContent = credits.toLocaleString();
+            })
+            .catch(() => {
+              document.getElementById('wallet-credits').textContent = '0';
+            });
+        }
+
+        // ============================================================
+        // TAB 1: RETURNSHIELD — Smart Cart & Prevention
+        // ============================================================
+        function renderProductGrid() {
+          const grid = document.getElementById('product-grid');
+          grid.innerHTML = CATALOG.map(p => {
+            const sizeOptions = p.sizes.map(s => {
+              const inCart = cart.find(c => c.id === p.id && c.size === s);
+              return `<option value="${s}" ${inCart ? 'selected' : ''}>${s}${p.id === 'nike-air-max' && s === '9' && activeCustomer.id === 'CUST001' ? ' (AI Pick)' : ''}</option>`;
+            }).join('');
+
+            const cartItem = cart.filter(c => c.id === p.id);
+            const isInCart = cartItem.length > 0;
+
+            return `
+        <article class="bg-white border border-amzBorder rounded-amz shadow-card hover:shadow-cardHv transition overflow-hidden flex flex-col">
+          <div class="relative h-44 bg-gradient-to-br ${p.gradientFrom} ${p.gradientTo} flex items-center justify-center">
+            ${p.badge ? `<span class="absolute top-2 left-2 text-[10px] font-bold ${p.badgeClass} px-1.5 py-0.5 rounded">${p.badge}</span>` : ''}
+            ${p.tag ? `<span class="absolute top-2 right-2 text-[10px] font-semibold ${p.tagClass} px-1.5 py-0.5 rounded">${p.tag}</span>` : ''}
+            <img src="${p.image}" alt="${p.name}" class="h-40 object-contain" onerror="this.replaceWith(Object.assign(document.createElement('div'),{innerHTML:'${p.emoji}',className:'text-7xl'}))" />
+          </div>
+          <div class="p-3 flex flex-col flex-1">
+            <h3 class="text-[14px] text-[#0F1111] font-medium leading-snug line-clamp-2 hover:text-amzOrange cursor-pointer">${p.fullName}</h3>
+            <div class="flex items-center gap-1 mt-1 text-[11px]">
+              <span class="text-amzOrange">${p.rating}</span><span class="text-[#007185]">${p.reviews}</span>
+            </div>
+            <div class="mt-2">
+              <span class="text-amzRed text-[20px] font-medium leading-none"><span class="text-[12px] align-top">₹</span>${p.price.toLocaleString()}</span>
+            </div>
+            <div class="text-[11px] text-amzGreen mt-0.5">FREE delivery <span class="font-semibold">Tomorrow</span></div>
+
+            <label class="text-[11px] text-gray-600 mt-3">Size</label>
+            <select id="size-${p.id}" class="amz-select mt-1 w-full text-[13px] bg-white border border-amzBorder rounded-amz px-3 py-1.5 focus:outline-none focus:border-amzOrange focus:ring-1 focus:ring-amzOrange">
+              <option value="">Select size</option>
+              ${sizeOptions}
+            </select>
+
+            <button onclick="addToCart('${p.id}')" class="amz-btn-primary text-amzNavy font-semibold text-[13px] mt-3 w-full py-2 rounded-amz ${isInCart ? 'opacity-70' : ''}">
+              ${isInCart ? '✓ In Cart' : 'Add to Cart'}
+            </button>
+          </div>
+        </article>
+      `;
+          }).join('');
+        }
+
+        window.addToCart = function (productId) {
+          const sizeEl = document.getElementById('size-' + productId);
+          const size = sizeEl ? sizeEl.value : '';
+          if (!size) { showToast('Please select a size first', 'warning'); return; }
+
+          const product = CATALOG.find(p => p.id === productId);
+          // Check if already in cart with same size
+          const existing = cart.find(c => c.id === productId && c.size === size);
+          if (existing) { showToast(`${product.name} (${size}) is already in cart`, 'info'); return; }
+
+          cart.push({ id: productId, name: product.name, fullName: product.fullName, size, price: product.price, category: product.category });
+          updateCartDisplay();
+          renderProductGrid();
+          showToast(`${product.name} (${size}) added to cart`, 'success');
+        };
+
+        function updateCartDisplay() {
+          const total = cart.reduce((s, c) => s + c.price, 0);
+          document.getElementById('cart-total').textContent = '₹' + total.toLocaleString();
+          document.getElementById('cart-count').textContent = cart.length;
+        }
+
+        window.proceedToCheckout = function () {
+          if (cart.length === 0) { showToast('Your cart is empty!', 'warning'); return; }
+
+          // Hide previous results
+          document.getElementById('conflict-banner').classList.add('hidden');
+          document.getElementById('camera-preview-section').classList.add('hidden');
+          document.getElementById('checkout-result').classList.add('hidden');
+
+          const conflicts = [];
+
+          // Check 1: Bracket buying — same item added with more than one size
+          const itemGroups = {};
+          cart.forEach(c => {
+            if (!itemGroups[c.id]) itemGroups[c.id] = [];
+            itemGroups[c.id].push(c);
+          });
+          for (const [itemId, items] of Object.entries(itemGroups)) {
+            if (items.length > 1) {
+              conflicts.push({ type: 'bracket', itemId, items, product: CATALOG.find(p => p.id === itemId) });
+            }
+          }
+
+          // Check 2: Telemetry conflict (CUST001 only)
+          if (activeCustomer.id === 'CUST001') {
+            cart.forEach(c => {
+              const tel = TELEMETRY[c.id];
+              if (tel && c.size === tel.conflictSize) {
+                conflicts.push({ type: 'telemetry', item: c, telemetry: tel, product: CATALOG.find(p => p.id === c.id) });
+              }
+            });
+          }
+
+          if (conflicts.length > 0) {
+            showConflictWarning(conflicts);
+          } else {
+            // No conflicts — green success
+            const result = document.getElementById('checkout-result');
+            result.classList.remove('hidden');
+            result.innerHTML = `
+        <div class="bg-emerald-50 border border-emerald-300 rounded-amz p-4 flex items-center gap-3">
+          <span class="text-2xl">✅</span>
+          <div>
+            <div class="text-[14px] font-bold text-amzGreen">All Clear — No Return Risk Detected</div>
+            <div class="text-[12px] text-gray-600 mt-1">Your cart is optimized for fit. Proceeding to checkout with ${cart.length} item(s) — ₹${cart.reduce((s, c) => s + c.price, 0).toLocaleString()}</div>
+          </div>
+        </div>
+      `;
+          }
+        };
+
+        function showConflictWarning(conflicts) {
+          const banner = document.getElementById('conflict-banner');
+          const content = document.getElementById('conflict-content');
+          banner.classList.remove('hidden');
+
+          if (activeCustomer.id === 'CUST001') {
+            // CUST001 — prominent red warning with telemetry
+            const telConflict = conflicts.find(c => c.type === 'telemetry');
+            const bracketConflict = conflicts.find(c => c.type === 'bracket');
+            const conflictItem = telConflict ? telConflict : bracketConflict;
+            const productName = conflictItem.product ? conflictItem.product.fullName : conflictItem.items[0].name;
+            const conflictSize = telConflict ? telConflict.item.size : bracketConflict.items.map(i => i.size).join(', ');
+            const reason = telConflict ? telConflict.telemetry.reason : 'Multiple sizes selected';
+            const recommended = telConflict ? telConflict.telemetry.recommended : '';
+
+            content.innerHTML = `
+        <div class="flex items-center gap-2 flex-wrap">
+          <h2 class="text-[16px] font-bold text-[#B12704]">⚠️ Sizing Conflict Detected — Return Risk 72%</h2>
+          ${bracketConflict ? '<span class="text-[10px] uppercase tracking-wider bg-amzOrange text-amzNavy font-bold px-1.5 py-0.5 rounded">Bracket Buying Detected</span>' : ''}
+        </div>
+        <div class="mt-2 bg-red-50 border border-red-200 rounded p-3">
+          <p class="text-[13px] text-[#B12704]">
+            <strong>Product:</strong> ${productName}<br/>
+            <strong>Conflicting Size:</strong> ${conflictSize}<br/>
+            <strong>Reason:</strong> ${reason}
+          </p>
+        </div>
+        <div class="mt-3 bg-blue-50 border border-blue-200 rounded p-3">
+          <p class="text-[13px] text-blue-800">
+            🧠 <strong>AI Inference:</strong> This brand runs half a size small. Based on your return history, we recommend <strong class="underline decoration-amzOrange">Size ${recommended}</strong>.
+          </p>
+        </div>
+        <div class="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+          <div class="bg-white/70 border border-amber-200 rounded px-2 py-1.5">
+            <div class="text-gray-500">Past Returns</div><div class="font-semibold text-amzNavy">12 items</div>
+          </div>
+          <div class="bg-white/70 border border-amber-200 rounded px-2 py-1.5">
+            <div class="text-gray-500">Common Reason</div><div class="font-semibold text-amzRed">Too Tight (58%)</div>
+          </div>
+          <div class="bg-white/70 border border-amber-200 rounded px-2 py-1.5">
+            <div class="text-gray-500">AI Confidence</div><div class="font-semibold text-amzGreen">94%</div>
+          </div>
+          <div class="bg-white/70 border border-amber-200 rounded px-2 py-1.5">
+            <div class="text-gray-500">CO₂ if Returned</div><div class="font-semibold text-amzRed">+3.1 kg</div>
+          </div>
+        </div>
+        <div class="mt-4 flex flex-wrap items-center gap-2">
+          <button onclick="autoCorrectCart('${conflictItem.product ? conflictItem.product.id : ''}', '${recommended}')" class="amz-btn-primary text-amzNavy font-semibold text-[13px] px-4 py-2 rounded-amz">
+            ✅ Keep Size ${recommended} Only
+          </button>
+          <button onclick="startFitCamera('${recommended}')" class="amz-btn-secondary text-[#0F1111] font-medium text-[13px] px-4 py-2 rounded-amz">
+            📸 Enable Camera for AI Fit Scan
+          </button>
+          <button onclick="dismissConflict()" class="text-[12px] text-amzNavy underline hover:text-amzOrange ml-1">Dismiss</button>
+        </div>
+      `;
+          } else {
+            // Non-CUST001 — soft non-blocking banner
+            const conflictItem = conflicts[0];
+            const catItem = conflictItem.type === 'bracket' ? conflictItem.items[0] : conflictItem.item;
+
+            content.innerHTML = `
+        <div class="flex items-center gap-2 flex-wrap">
+          <h2 class="text-[16px] font-bold text-[#7C5A00]">📋 Help Us Find Your Perfect Size</h2>
+          <span class="text-[10px] uppercase tracking-wider bg-amber-200 text-amber-800 font-bold px-1.5 py-0.5 rounded">First-Time Sizing</span>
+        </div>
+        <p class="text-[13px] text-[#4A3A0A] mt-2">
+          We noticed a potential size conflict. Tell us about your usual brand and size so our AI can recommend the best fit.
+        </p>
+        <div class="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="text-[11px] text-gray-600">Your usual brand</label>
+            <input id="newuser-brand" type="text" placeholder="e.g. Nike, Adidas" class="mt-1 w-full text-[13px] border border-amzBorder rounded-amz px-3 py-1.5 focus:outline-none focus:border-amzOrange" />
+          </div>
+          <div>
+            <label class="text-[11px] text-gray-600">Your usual size</label>
+            <input id="newuser-size" type="text" placeholder="e.g. 9, L" class="mt-1 w-full text-[13px] border border-amzBorder rounded-amz px-3 py-1.5 focus:outline-none focus:border-amzOrange" />
+          </div>
+          <div class="flex items-end gap-2">
+            <button onclick="checkNewUserRisk('${catItem.category}','${catItem.id}')" class="amz-btn-primary text-amzNavy font-semibold text-[12px] px-4 py-1.5 rounded-amz">Check Risk</button>
+          </div>
+        </div>
+        <div id="newuser-result" class="mt-3 hidden"></div>
+      `;
+          }
+
+          // Scroll to banner
+          banner.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        window.checkNewUserRisk = async function (category, productId) {
+          const size = document.getElementById('newuser-size').value;
+          if (!size) { showToast('Please enter your size', 'warning'); return; }
+
+          const fd = new FormData();
+          fd.append('customer_id', activeCustomer.id);
+          fd.append('sku_category', category);
+          fd.append('size', size);
+
+          try {
+            const data = await apiPost('/prevention/check-risk', fd);
+            const resultDiv = document.getElementById('newuser-result');
+            resultDiv.classList.remove('hidden');
+            resultDiv.innerHTML = `
+        <div class="bg-blue-50 border border-blue-200 rounded p-3">
+          <p class="text-[13px] text-blue-800">
+            <strong>AI Result:</strong> ${data.message}<br/>
+            <strong>Recommended Size:</strong> ${data.recommended_size}
+          </p>
+          <button onclick="applyNewUserRec('${productId}','${data.recommended_size}')" class="amz-btn-primary text-amzNavy font-semibold text-[12px] px-4 py-1.5 rounded-amz mt-2">
+            ✅ Apply Recommendation (${data.recommended_size})
+          </button>
+        </div>
+      `;
+          } catch (e) { /* toast already shown */ }
+        };
+
+        window.applyNewUserRec = function (productId, recommendedSize) {
+          cart = cart.map(c => {
+            if (c.id === productId) return { ...c, size: recommendedSize };
+            return c;
+          });
+          updateCartDisplay();
+          renderProductGrid();
+          document.getElementById('conflict-banner').classList.add('hidden');
+          showToast(`Cart updated to size ${recommendedSize}`, 'success');
+        };
+
+        window.autoCorrectCart = function (productId, recommended) {
+          // Remove all instances of this product from cart
+          cart = cart.filter(c => c.id !== productId);
+          // Add back with recommended size
+          const product = CATALOG.find(p => p.id === productId);
+          if (product) {
+            cart.push({ id: productId, name: product.name, fullName: product.fullName, size: recommended, price: product.price, category: product.category });
+          }
+          updateCartDisplay();
+          renderProductGrid();
+          document.getElementById('conflict-banner').classList.add('hidden');
+          document.getElementById('camera-preview-section').classList.add('hidden');
+          showToast(`Cart auto-corrected to Size ${recommended}`, 'success');
+
+          // Show green success
+          const result = document.getElementById('checkout-result');
+          result.classList.remove('hidden');
+          result.innerHTML = `
+      <div class="bg-emerald-50 border border-emerald-300 rounded-amz p-4 flex items-center gap-3">
+        <span class="text-2xl">✅</span>
+        <div>
+          <div class="text-[14px] font-bold text-amzGreen">Cart Corrected — Risk Resolved</div>
+          <div class="text-[12px] text-gray-600 mt-1">Size updated to ${recommended}. You can now proceed to checkout.</div>
+        </div>
+      </div>
+    `;
+        };
+
+        window.startFitCamera = async function (recommended) {
+          const section = document.getElementById('camera-preview-section');
+          const video = document.getElementById('fit-cam-video');
+          const resultDiv = document.getElementById('fit-cam-result');
+          section.classList.remove('hidden');
+          resultDiv.classList.add('hidden');
+
+          try {
+            fitStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: 640, height: 480 } });
+            video.srcObject = fitStream;
+            video.play();
+
+            // After 3 seconds, show simulated scan result
+            setTimeout(() => {
+              if (fitStream) {
+                fitStream.getTracks().forEach(t => t.stop());
+                fitStream = null;
+              }
+              video.style.display = 'none';
+              resultDiv.classList.remove('hidden');
+              resultDiv.innerHTML = `
+          <div class="bg-emerald-50 border border-emerald-300 rounded-amz p-4 text-center">
+            <div class="text-2xl mb-2">✅</div>
+            <div class="text-[16px] font-bold text-amzGreen">AI Fit Scan Complete</div>
+            <div class="text-[13px] text-gray-600 mt-1">94% confidence — Size <strong>${recommended}</strong> is the right fit for you.</div>
+            <button onclick="autoCorrectCart('nike-air-max','${recommended}')" class="amz-btn-primary text-amzNavy font-semibold text-[13px] px-6 py-2 rounded-amz mt-3">
+              Apply Size ${recommended}
+            </button>
+          </div>
+        `;
+            }, 3000);
+          } catch (e) {
+            showToast('Camera access denied. Please allow camera access.', 'error');
+            section.classList.add('hidden');
+          }
+        };
+
+        window.dismissConflict = function () {
+          document.getElementById('conflict-banner').classList.add('hidden');
+        };
+
+        window.resetDemo = function () {
+          cart = [];
+          updateCartDisplay();
+          renderProductGrid();
+          document.getElementById('conflict-banner').classList.add('hidden');
+          document.getElementById('camera-preview-section').classList.add('hidden');
+          document.getElementById('checkout-result').classList.add('hidden');
+          if (fitStream) { fitStream.getTracks().forEach(t => t.stop()); fitStream = null; }
+          const fitVideo = document.getElementById('fit-cam-video');
+          if (fitVideo) fitVideo.style.display = '';
+          showToast('Demo reset. Cart cleared.', 'info');
+        };
+
+        // ============================================================
+        // TAB 2: TRUSTSTAMP — AI Inspection & Digital Passport
+        // ============================================================
+        window.startTSCamera = async function () {
+          const video = document.getElementById('ts-cam-video');
+          const placeholder = document.getElementById('ts-cam-placeholder');
+          const snapshot = document.getElementById('ts-cam-snapshot');
+          const captureBtn = document.getElementById('ts-capture-btn');
+
+          try {
+            tsStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: 640, height: 480 } });
+            video.srcObject = tsStream;
+            video.classList.remove('hidden');
+            placeholder.classList.add('hidden');
+            snapshot.classList.add('hidden');
+            captureBtn.classList.remove('hidden');
+            tsCapturedBlob = null;
+          } catch (e) {
+            showToast('Camera access denied. Use the file upload instead.', 'error');
+          }
+        };
+
+        window.captureTSPhoto = function () {
+          const video = document.getElementById('ts-cam-video');
+          const canvas = document.getElementById('ts-cam-canvas');
+          const snapshot = document.getElementById('ts-cam-snapshot');
+          const captureBtn = document.getElementById('ts-capture-btn');
+
+          canvas.width = video.videoWidth;
+          canvas.height = video.videoHeight;
+          canvas.getContext('2d').drawImage(video, 0, 0);
+
+          canvas.toBlob(blob => {
+            tsCapturedBlob = blob;
+            snapshot.src = canvas.toDataURL('image/jpeg');
+            snapshot.classList.remove('hidden');
+            video.classList.add('hidden');
+            captureBtn.classList.add('hidden');
+
+            if (tsStream) { tsStream.getTracks().forEach(t => t.stop()); tsStream = null; }
+            showToast('Photo captured!', 'success');
+          }, 'image/jpeg', 0.9);
+        };
+
+        window.runInspection = async function () {
+          const productName = document.getElementById('ts-product-name').value.trim();
+          const orderId = document.getElementById('ts-order-id').value.trim();
+          const fileInput = document.getElementById('ts-file-upload');
+
+          if (!productName) { showToast('Please enter a product name', 'warning'); return; }
+          if (!orderId) { showToast('Please enter an order ID', 'warning'); return; }
+
+          let imageFile = tsCapturedBlob;
+          if (!imageFile && fileInput.files.length > 0) {
+            imageFile = fileInput.files[0];
+          }
+          if (!imageFile) { showToast('Please capture or upload a photo', 'warning'); return; }
+
+          const loading = document.getElementById('ts-loading');
+          loading.classList.remove('hidden');
+
+          const fd = new FormData();
+          fd.append('product_name', productName);
+          fd.append('order_id', orderId);
+          fd.append('customer_id', activeCustomer.id);
+          fd.append('image', imageFile, 'inspection.jpg');
+
+          try {
+            const data = await apiPost('/passport/inspect', fd);
+            loading.classList.add('hidden');
+            lastPassportId = data.passport_id;
+
+            // Auto-fill in other tabs
+            document.getElementById('bn-passport-id').value = lastPassportId;
+            document.getElementById('lr-passport-id').value = lastPassportId;
+
+            renderPassportCard(data);
+          } catch (e) {
+            loading.classList.add('hidden');
+          }
+        };
+
+        function renderPassportCard(d) {
+          const gradeColors = { A: '#1A6E3C', B: '#1558A8', C: '#8B6914', D: '#B5451B' };
+          const gradeBg = { A: 'bg-emerald-50 border-emerald-300 text-amzGreen', B: 'bg-blue-50 border-blue-300 text-blue-700', C: 'bg-amber-50 border-amber-300 text-amber-700', D: 'bg-red-50 border-red-300 text-red-700' };
+          const gradeLabel = { A: 'EXCELLENT', B: 'GOOD', C: 'FAIR', D: 'POOR' };
+          const gc = gradeBg[d.grade] || gradeBg.B;
+          const gl = gradeLabel[d.grade] || '';
+          const defects = (d.defects_detected || []).length > 0
+            ? d.defects_detected.map(x => `<span class="inline-block bg-red-50 border border-red-200 text-red-700 text-[11px] px-2 py-0.5 rounded mr-1 mb-1">${x}</span>`).join('')
+            : '<span class="text-[11px] text-amzGreen">None detected ✓</span>';
+
+          const container = document.getElementById('ts-passport-result');
+          container.classList.remove('hidden');
+          container.innerHTML = `
+      <div class="bg-white border border-amzBorder rounded-amz shadow-card overflow-hidden">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-4 border-b border-amzBorder bg-gradient-to-r from-white to-gray-50">
+          <div class="flex items-center gap-4">
+            <div class="h-14 w-14 rounded-amz bg-gradient-to-br from-emerald-50 to-emerald-100 border border-emerald-200 flex items-center justify-center text-3xl">📱</div>
+            <div>
+              <div class="text-[11px] uppercase tracking-wider text-gray-500">Digital Product Passport</div>
+              <div class="text-[16px] font-bold text-amzNavy">${d.product_name}</div>
+              <div class="text-[11px] text-gray-500 mt-0.5">Order: ${d.order_id || 'N/A'} · Verified by Amazon ReLife</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center gap-1 ${gc} font-bold text-[12px] px-3 py-1.5 rounded-full border">
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+              Grade ${d.grade} Certified
+            </span>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-amzBorder">
+          <div class="p-5">
+            <div class="flex items-center justify-between">
+              <div class="text-[12px] text-gray-600 uppercase tracking-wider">Health Score</div>
+              <span class="text-[10px] font-semibold ${gc} px-1.5 py-0.5 rounded">${gl}</span>
+            </div>
+            <div class="mt-2 flex items-baseline gap-1">
+              <span class="text-[32px] font-bold text-amzNavy leading-none">${d.health_score}</span>
+              <span class="text-[14px] text-gray-500">/100</span>
+            </div>
+            <div class="mt-3 h-2 w-full bg-gray-200 rounded-full overflow-hidden">
+              <div class="h-full" style="width:${d.health_score}%;background:${gradeColors[d.grade]}"></div>
+            </div>
+          </div>
+          <div class="p-5">
+            <div class="flex items-center justify-between">
+              <div class="text-[12px] text-gray-600 uppercase tracking-wider">Trust Score</div>
+              <span class="text-[10px] font-semibold text-amzGreen bg-emerald-50 px-1.5 py-0.5 rounded">VERIFIED</span>
+            </div>
+            <div class="mt-2 flex items-baseline gap-1">
+              <span class="text-[32px] font-bold text-amzNavy leading-none">${d.trust_score}</span>
+              <span class="text-[14px] text-gray-500">%</span>
+            </div>
+            <div class="mt-3 h-2 w-full bg-gray-200 rounded-full overflow-hidden">
+              <div class="h-full bg-amzGreen" style="width:${d.trust_score}%"></div>
+            </div>
+          </div>
+          <div class="p-5">
+            <div class="flex items-center justify-between">
+              <div class="text-[12px] text-gray-600 uppercase tracking-wider">CO₂ Saved</div>
+              <span class="text-[10px] font-semibold text-amzGreen bg-emerald-50 px-1.5 py-0.5 rounded">IMPACT +</span>
+            </div>
+            <div class="mt-2 flex items-baseline gap-1">
+              <span class="text-[32px] font-bold text-amzGreen leading-none">${d.carbon_saved_kg}</span>
+              <span class="text-[14px] text-gray-500">kg</span>
+            </div>
+            <div class="mt-3 h-2 w-full bg-gray-200 rounded-full overflow-hidden">
+              <div class="h-full bg-amzGreen" style="width:${Math.min(100, d.carbon_saved_kg * 14)}%"></div>
+            </div>
+          </div>
+        </div>
+        <div class="px-5 py-4 border-t border-amzBorder">
+          <div class="text-[12px] text-gray-600 uppercase tracking-wider mb-2">Condition Summary</div>
+          <p class="text-[13px] text-[#0F1111]">${d.condition_summary}</p>
+          <div class="text-[12px] text-gray-600 uppercase tracking-wider mt-3 mb-1">Defects Detected</div>
+          <div>${defects}</div>
+        </div>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-3 border-t border-amzBorder bg-[#F8F9FA]">
+          <div class="flex items-center gap-3">
+            <span class="text-[11px] uppercase tracking-wider text-gray-500">Passport ID</span>
+            <code class="font-mono text-[13px] bg-white border border-amzBorder rounded px-2 py-1 text-amzNavy tracking-wider">${d.passport_id}</code>
+            <button onclick="navigator.clipboard.writeText('${d.passport_id}');showToast('Copied!','success')" class="text-[11px] text-[#007185] hover:text-amzOrange hover:underline">Copy</button>
+          </div>
+          <div class="text-[11px] text-gray-500">Auto-filled in BypassNet & LifeRouter tabs</div>
+        </div>
+      </div>
+    `;
+        }
+
+        // ============================================================
+        // TAB 3: BYPASSNET — Warehouse Bypass Routing
+        // ============================================================
+        window.checkBypass = async function () {
+          const passportId = document.getElementById('bn-passport-id').value.trim();
+          const category = document.getElementById('bn-category').value;
+
+          if (!passportId) { showToast('Please enter a Passport ID', 'warning'); return; }
+
+          const loading = document.getElementById('bn-loading');
+          loading.classList.remove('hidden');
+
+          const fd = new FormData();
+          fd.append('passport_id', passportId);
+          fd.append('sku_category', category);
+
+          try {
+            const data = await apiPost('/bypass/check', fd);
+            loading.classList.add('hidden');
+
+            const result = document.getElementById('bn-result');
+            result.classList.remove('hidden');
+
+            if (data.bypass_available) {
+              result.innerHTML = `
+          <div class="bg-emerald-50 border border-emerald-300 rounded-amz shadow-card p-5">
+            <div class="flex items-center gap-2 mb-3">
+              <span class="text-2xl">🚀</span>
+              <h3 class="text-[16px] font-bold text-amzGreen">Bypass Route Available!</h3>
+            </div>
+            <p class="text-[13px] text-gray-700 mb-3">${data.message}</p>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="bg-white rounded-amz border border-emerald-200 p-3">
+                <div class="text-[11px] text-gray-500 uppercase tracking-wider">Matched Buyer</div>
+                <div class="text-[14px] font-bold text-amzNavy mt-1">${data.matched_buyer}</div>
+              </div>
+              <div class="bg-white rounded-amz border border-emerald-200 p-3">
+                <div class="text-[11px] text-gray-500 uppercase tracking-wider">Distance</div>
+                <div class="text-[14px] font-bold text-amzNavy mt-1">${data.distance_km} km</div>
+              </div>
+              <div class="bg-white rounded-amz border border-emerald-200 p-3">
+                <div class="text-[11px] text-gray-500 uppercase tracking-wider">CO₂ Saved</div>
+                <div class="text-[14px] font-bold text-amzGreen mt-1">${data.co2_saved_kg} kg</div>
+              </div>
+              <div class="bg-white rounded-amz border border-emerald-200 p-3">
+                <div class="text-[11px] text-gray-500 uppercase tracking-wider">Buyer Location</div>
+                <div class="text-[14px] font-bold text-amzNavy mt-1">${data.buyer_location}</div>
+              </div>
+            </div>
+          </div>
+        `;
+            } else {
+              result.innerHTML = `
+          <div class="bg-blue-50 border border-blue-200 rounded-amz shadow-card p-5">
+            <div class="flex items-center gap-2 mb-2">
+              <span class="text-2xl">ℹ️</span>
+              <h3 class="text-[16px] font-bold text-blue-700">No Bypass Available</h3>
+            </div>
+            <p class="text-[13px] text-blue-800">${data.reason || data.message || 'No nearby demand found.'}</p>
+          </div>
+        `;
+            }
+          } catch (e) {
+            loading.classList.add('hidden');
+          }
+        };
+
+        // ============================================================
+        // TAB 4: LIFEROUTER — Disposition Engine
+        // ============================================================
+        window.routeItem = async function () {
+          const passportId = document.getElementById('lr-passport-id').value.trim();
+          if (!passportId) { showToast('Please enter a Passport ID', 'warning'); return; }
+
+          const loading = document.getElementById('lr-loading');
+          loading.classList.remove('hidden');
+
+          const fd = new FormData();
+          fd.append('passport_id', passportId);
+          fd.append('customer_id', activeCustomer.id);
+
+          try {
+            const data = await apiPost('/disposition/route', fd);
+            loading.classList.add('hidden');
+
+            if (data.error) { showToast(data.error, 'error'); return; }
+
+            const disp = data.disposition || {};
+            const color = disp.color || '#232F3E';
+            const result = document.getElementById('lr-result');
+            result.classList.remove('hidden');
+
+            result.innerHTML = `
+        <div class="bg-white border-l-4 rounded-amz shadow-card overflow-hidden mb-4" style="border-color:${color}">
+          <div class="p-5">
+            <div class="flex items-center gap-3 mb-3">
+              <div class="h-12 w-12 rounded-full flex items-center justify-center text-white text-xl font-bold" style="background:${color}">${data.grade}</div>
+              <div>
+                <div class="text-[16px] font-bold text-amzNavy">${disp.action}: ${data.product_name}</div>
+                <div class="text-[12px] text-gray-600">${disp.route}</div>
+              </div>
+            </div>
+            <p class="text-[13px] text-gray-700 mb-4">${disp.description}</p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="bg-gray-50 rounded-amz border border-amzBorder p-3 text-center">
+                <div class="text-[11px] text-gray-500 uppercase tracking-wider">Green Credits Issued</div>
+                <div class="text-[24px] font-bold text-amzGreen mt-1">+${data.green_credits_issued}</div>
+              </div>
+              <div class="bg-gray-50 rounded-amz border border-amzBorder p-3 text-center">
+                <div class="text-[11px] text-gray-500 uppercase tracking-wider">Total Seller Credits</div>
+                <div class="text-[24px] font-bold text-amzNavy mt-1">${data.total_credits_for_seller}</div>
+              </div>
+              <div class="bg-gray-50 rounded-amz border border-amzBorder p-3 text-center">
+                <div class="text-[11px] text-gray-500 uppercase tracking-wider">CO₂ Saved</div>
+                <div class="text-[24px] font-bold text-amzGreen mt-1">${data.carbon_saved_kg} kg</div>
+              </div>
+            </div>
+            <div class="mt-4 bg-emerald-50 border border-emerald-200 rounded-amz p-3 text-[12px] text-amzGreen">
+              ✅ DynamoDB updated — Lifecycle status set to <strong>${disp.action}</strong> for passport <code class="font-mono">${passportId}</code>
+            </div>
+          </div>
+        </div>
+      `;
+
+            // Refresh wallet
+            fetchWallet();
+          } catch (e) {
+            loading.classList.add('hidden');
+          }
+        };
+
+        // ============================================================
+        // TAB 5: REFIND — Certified Marketplace
+        // ============================================================
+        window.loadListings = async function () {
+          const listingsDiv = document.getElementById('rf-listings');
+          const loadingDiv = document.getElementById('rf-loading-block');
+          const emptyDiv = document.getElementById('rf-empty');
+
+          loadingDiv.classList.remove('hidden');
+          listingsDiv.innerHTML = '';
+          emptyDiv.classList.add('hidden');
+
+          try {
+            const data = await apiGet('/marketplace/listings');
+            loadingDiv.classList.add('hidden');
+
+            if (!data || data.length === 0) {
+              emptyDiv.classList.remove('hidden');
+              return;
+            }
+
+            const gradeBadge = { A: 'bg-emerald-50 border-emerald-300 text-amzGreen', B: 'bg-blue-50 border-blue-300 text-blue-700', C: 'bg-amber-50 border-amber-300 text-amber-700', D: 'bg-red-50 border-red-300 text-red-700' };
+
+            listingsDiv.innerHTML = data.map(item => `
+        <div class="bg-white border border-amzBorder rounded-amz shadow-card hover:shadow-cardHv transition overflow-hidden flex flex-col">
+          <div class="p-4 flex-1">
+            <div class="flex items-center justify-between mb-2">
+              <span class="inline-flex items-center gap-1 ${gradeBadge[item.grade] || gradeBadge.B} font-bold text-[11px] px-2 py-1 rounded-full border">
+                Grade ${item.grade}
+              </span>
+              <span class="text-[10px] font-semibold bg-amzOrange text-amzNavy px-2 py-0.5 rounded">${item.badge}</span>
+            </div>
+            <h3 class="text-[14px] font-semibold text-amzNavy mt-2">${item.product_name}</h3>
+            <div class="grid grid-cols-2 gap-2 mt-3 text-[11px]">
+              <div><span class="text-gray-500">Health:</span> <strong>${item.health_score}/100</strong></div>
+              <div><span class="text-gray-500">Trust:</span> <strong>${item.trust_score}%</strong></div>
+              <div><span class="text-gray-500">CO₂ Saved:</span> <strong class="text-amzGreen">${item.carbon_saved_kg} kg</strong></div>
+              <div><span class="text-gray-500">Passport:</span> <code class="font-mono text-[10px]">${item.passport_id}</code></div>
+            </div>
+            <div class="mt-3">
+              <span class="text-amzRed text-[22px] font-bold">₹${item.resale_price.toLocaleString()}</span>
+            </div>
+          </div>
+          <div class="px-4 pb-4">
+            <button onclick="buyItem('${item.passport_id}')" class="amz-btn-primary text-amzNavy font-semibold text-[13px] w-full py-2 rounded-amz">
+              🛒 Buy Now
+            </button>
+          </div>
+        </div>
+      `).join('');
+          } catch (e) {
+            loadingDiv.classList.add('hidden');
+          }
+        };
+
+        window.buyItem = async function (passportId) {
+          const fd = new FormData();
+          fd.append('passport_id', passportId);
+          fd.append('buyer_id', activeCustomer.id);
+
+          try {
+            const data = await apiPost('/marketplace/purchase', fd);
+
+            if (data.status === 'PURCHASED') {
+              showToast(`🎉 Purchased! +${data.green_credits_earned} Green Credits earned!`, 'success');
+              triggerConfetti();
+              fetchWallet();
+              setTimeout(() => loadListings(), 1500);
+            } else {
+              showToast(data.message || 'Item unavailable', 'warning');
+              loadListings();
+            }
+          } catch (e) { /* toast already shown */ }
+        };
+
+        function triggerConfetti() {
+          const container = document.getElementById('confetti-container');
+          container.classList.remove('hidden');
+          container.innerHTML = '';
+
+          const colors = ['#FF9900', '#1A6E3C', '#FF6B6B', '#4ECDC4', '#FFE66D', '#A8E6CF'];
+          for (let i = 0; i < 80; i++) {
+            const piece = document.createElement('div');
+            piece.style.cssText = `
+        position:absolute;
+        width:${Math.random() * 10 + 5}px;
+        height:${Math.random() * 10 + 5}px;
+        background:${colors[Math.floor(Math.random() * colors.length)]};
+        left:${Math.random() * 100}%;
+        top:-20px;
+        border-radius:${Math.random() > 0.5 ? '50%' : '2px'};
+        animation: confetti-fall ${Math.random() * 2 + 2}s ease-in forwards;
+        animation-delay: ${Math.random() * 0.5}s;
+        opacity:${Math.random() * 0.5 + 0.5};
+      `;
+            container.appendChild(piece);
+          }
+          setTimeout(() => { container.classList.add('hidden'); container.innerHTML = ''; }, 4000);
+        }
+
+        // ============================================================
+        // TAB 6: GREENPULSE — Executive Dashboard
+        // ============================================================
+        window.loadAnalytics = async function () {
+          const loading = document.getElementById('gp-loading');
+          loading.classList.remove('hidden');
+
+          try {
+            const data = await apiGet('/analytics/summary');
+            loading.classList.add('hidden');
+
+            // Main metric cards
+            document.getElementById('gp-main-metrics').innerHTML = `
+        <div class="bg-white border border-amzBorder rounded-amz shadow-card p-5">
+          <div class="text-[11px] text-gray-500 uppercase tracking-wider">Total CO₂ Saved</div>
+          <div class="text-[32px] font-bold text-amzGreen mt-2">${data.total_co2_saved_kg} <span class="text-[14px] font-normal text-gray-500">kg</span></div>
+          <div class="text-[11px] text-gray-500 mt-1">🌱 Equivalent to ${Math.round(data.total_co2_saved_kg * 4)} km not driven</div>
+        </div>
+        <div class="bg-white border border-amzBorder rounded-amz shadow-card p-5">
+          <div class="text-[11px] text-gray-500 uppercase tracking-wider">Items Processed</div>
+          <div class="text-[32px] font-bold text-amzNavy mt-2">${data.total_items_processed}</div>
+          <div class="text-[11px] text-gray-500 mt-1">📦 Total passports created</div>
+        </div>
+        <div class="bg-white border border-amzBorder rounded-amz shadow-card p-5">
+          <div class="text-[11px] text-gray-500 uppercase tracking-wider">Revenue Recovered</div>
+          <div class="text-[32px] font-bold text-amzNavy mt-2">₹${data.total_revenue_recovered.toLocaleString()}</div>
+          <div class="text-[11px] text-gray-500 mt-1">💰 From certified resales</div>
+        </div>
+        <div class="bg-white border border-amzBorder rounded-amz shadow-card p-5">
+          <div class="text-[11px] text-gray-500 uppercase tracking-wider">Active Green Credits</div>
+          <div class="text-[32px] font-bold text-amzGreen mt-2">${data.total_active_credits.toLocaleString()}</div>
+          <div class="text-[11px] text-gray-500 mt-1">🌿 Across all customers</div>
+        </div>
+      `;
+
+            // Sub metric cards
+            document.getElementById('gp-sub-metrics').innerHTML = `
+        <div class="bg-white border border-amzBorder rounded-amz shadow-card p-5 flex items-center gap-4">
+          <div class="h-12 w-12 rounded-full bg-red-50 border border-red-200 flex items-center justify-center text-xl">🛡️</div>
+          <div>
+            <div class="text-[11px] text-gray-500 uppercase tracking-wider">Fraud Blocks</div>
+            <div class="text-[24px] font-bold text-amzRed">${data.fraud_blocks}</div>
+          </div>
+        </div>
+        <div class="bg-white border border-amzBorder rounded-amz shadow-card p-5 flex items-center gap-4">
+          <div class="h-12 w-12 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center text-xl">🏷️</div>
+          <div>
+            <div class="text-[11px] text-gray-500 uppercase tracking-wider">Items Sold</div>
+            <div class="text-[24px] font-bold text-amzGreen">${data.items_sold}</div>
+          </div>
+        </div>
+      `;
+
+            // Customer credits table
+            const customers = data.customers || [];
+            if (customers.length > 0) {
+              document.getElementById('gp-customers-table').innerHTML = `
+          <table class="w-full text-[13px]">
+            <thead>
+              <tr class="text-left text-[11px] text-gray-500 uppercase tracking-wider border-b border-amzBorder">
+                <th class="pb-2 pr-4">Customer ID</th>
+                <th class="pb-2">Green Credits</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${customers.map(c => `
+                <tr class="border-b border-gray-100">
+                  <td class="py-2 pr-4 font-mono text-amzNavy">${c.customer_id}</td>
+                  <td class="py-2 font-semibold text-amzGreen">${c.green_credits.toLocaleString()}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+            } else {
+              document.getElementById('gp-customers-table').innerHTML = '<div class="text-[12px] text-gray-400">No customer data yet.</div>';
+            }
+
+            // Recent passports feed
+            const recent = data.recent_passports || [];
+            if (recent.length > 0) {
+              const gradeBadge = { A: 'bg-emerald-50 text-amzGreen border-emerald-300', B: 'bg-blue-50 text-blue-700 border-blue-300', C: 'bg-amber-50 text-amber-700 border-amber-300', D: 'bg-red-50 text-red-700 border-red-300' };
+
+              document.getElementById('gp-recent-passports').innerHTML = `
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            ${recent.map(p => `
+              <div class="border border-amzBorder rounded-amz p-3 hover:shadow-card transition">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-[11px] font-bold px-2 py-0.5 rounded border ${gradeBadge[p.grade] || 'bg-gray-50 text-gray-600'}">Grade ${p.grade}</span>
+                  <span class="text-[10px] font-semibold px-2 py-0.5 rounded ${p.sold ? 'bg-amzOrange text-amzNavy' : 'bg-emerald-50 text-amzGreen border border-emerald-200'}">${p.sold ? 'SOLD' : 'Available'}</span>
+                </div>
+                <div class="text-[13px] font-semibold text-amzNavy">${p.product_name}</div>
+                <div class="flex items-center justify-between mt-2 text-[11px] text-gray-500">
+                  <span>Health: <strong>${p.health_score}/100</strong></span>
+                  <code class="font-mono text-[10px]">${p.passport_id}</code>
+                </div>
+                <div class="text-[10px] text-gray-400 mt-1">${p.created_at ? new Date(p.created_at).toLocaleString() : 'N/A'}</div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+            } else {
+              document.getElementById('gp-recent-passports').innerHTML = '<div class="text-[12px] text-gray-400">No passports created yet.</div>';
+            }
+          } catch (e) {
+            loading.classList.add('hidden');
+          }
+        };
+
+        // ============================================================
+        // INIT
+        // ============================================================
+        // Add confetti animation CSS
+        const style = document.createElement('style');
+        style.textContent = `
+    @keyframes confetti-fall {
+      0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+    }
+    @keyframes slide-in {
+      0% { transform: translateX(100%); opacity: 0; }
+      100% { transform: translateX(0); opacity: 1; }
+    }
+    .animate-slide-in { animation: slide-in 0.3s ease-out; }
+  `;
+        document.head.appendChild(style);
+
+        // Initial setup
+        renderProductGrid();
+        switchTab('returnshield');
+        fetchWallet();
+
+      })();
+  </script>
+
+</body>
+
+</html>

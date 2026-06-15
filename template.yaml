@@ -1,0 +1,150 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  ReLife AI - AWS Serverless Architecture
+  
+Globals:
+  Function:
+    Timeout: 30
+    MemorySize: 512
+    Environment:
+      Variables:
+        STAGE: prod
+        AWS_NODEJS_CONNECTION_REUSE_ENABLED: 1
+  Api:
+    BinaryMediaTypes:
+      - "*/*"
+
+Resources:
+  # ---------------------------------------------------------
+  # 1. COMPUTE & API LAYER
+  # ---------------------------------------------------------
+  ReLifeFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .
+      Handler: main.handler
+      Runtime: python3.13
+      Architectures:
+        - x86_64
+      Environment:
+        Variables:
+          TABLE_PASSPORTS: !Ref PassportsTable
+          TABLE_CUSTOMERS: !Ref CustomersTable
+          TABLE_CREDITS: !Ref CreditsTable
+          MEDIA_BUCKET: !Ref MediaBucket
+          AI_QUEUE_URL: !Ref AIProcessingQueue
+          EVENT_BUS_NAME: !Ref ReLifeEventBus
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref PassportsTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref CustomersTable
+        - DynamoDBCrudPolicy:
+            TableName: !Ref CreditsTable
+        - S3CrudPolicy:
+            BucketName: !Ref MediaBucket
+        - SQSSendMessagePolicy:
+            QueueName: !GetAtt AIProcessingQueue.QueueName
+        - EventBridgePutEventsPolicy:
+            EventBusName: !Ref ReLifeEventBus
+        - Statement:
+            - Effect: Allow
+              Action:
+                - bedrock:InvokeModel
+              Resource: "*"
+            - Effect: Allow
+              Action:
+                - rekognition:DetectLabels
+                - rekognition:DetectModerationLabels
+              Resource: "*"
+      Events:
+        ReLifeApi:
+          Type: Api
+          Properties:
+            Path: /{proxy+}
+            Method: ANY
+        ReLifeRootApi:
+          Type: Api
+          Properties:
+            Path: /
+            Method: ANY
+
+  # ---------------------------------------------------------
+  # 2. DATABASE & STORAGE
+  # ---------------------------------------------------------
+  PassportsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: ReLife-Passports
+      AttributeDefinitions:
+        - AttributeName: passport_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: passport_id
+          KeyType: HASH
+      BillingMode: PAY_PER_REQUEST
+
+  CustomersTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: ReLife-Customers
+      AttributeDefinitions:
+        - AttributeName: customer_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: customer_id
+          KeyType: HASH
+      BillingMode: PAY_PER_REQUEST
+
+  CreditsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: ReLife-Credits
+      AttributeDefinitions:
+        - AttributeName: customer_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: customer_id
+          KeyType: HASH
+      BillingMode: PAY_PER_REQUEST
+
+  MediaBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "relife-media-${AWS::AccountId}-${AWS::Region}"
+      CorsConfiguration:
+        CorsRules:
+          - AllowedHeaders: ["*"]
+            AllowedMethods: [GET, PUT, POST]
+            AllowedOrigins: ["*"]
+
+  # ---------------------------------------------------------
+  # 3. ASYNC PROCESSING (SQS & EVENTBRIDGE)
+  # ---------------------------------------------------------
+  AIProcessingQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: ReLife-AI-Processing-Queue
+
+  ReLifeEventBus:
+    Type: AWS::Events::EventBus
+    Properties:
+      Name: ReLifeEventBus
+
+  # ---------------------------------------------------------
+  # 4. NEPTUNE GRAPH DATABASE (Placeholder for VPC setup)
+  # ---------------------------------------------------------
+  # Note: A full Neptune setup requires VPC, Subnet Groups, and Security Groups.
+  # This serves as a stub indicating where the Neptune cluster will be instantiated.
+  # BypassNetworkCluster:
+  #   Type: AWS::Neptune::DBCluster
+  #   Properties:
+  #     DBSubnetGroupName: !Ref NeptuneSubnetGroup
+  #     VpcSecurityGroupIds:
+  #       - !Ref NeptuneSecurityGroup
+
+Outputs:
+  ApiEndpoint:
+    Description: "API Gateway endpoint URL for Prod stage"
+    Value: !Sub "https://${ServerlessRestApi}.execute-api.${AWS::Region}.amazonaws.com/Prod/"
